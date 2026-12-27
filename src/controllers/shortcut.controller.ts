@@ -165,7 +165,7 @@ export class ShortcutController {
         status: 'unconfirmed', // Mark as unconfirmed for later review
         transactions: [
           {
-            amount: amount.toString(),
+            amount: amount.replace('.', ','),
             account: matchedAccount,
             description,
             category,
