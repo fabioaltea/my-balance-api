@@ -4,7 +4,7 @@ REST API backend for MyBalance — a personal finance tracker that stores all fi
 
 ## Tech Stack
 
-- **Runtime**: Node.js + Express.js + TypeScript
+- **Runtime**: Node.js 26 + Express.js + TypeScript
 - **Data Store**: Google Sheets API v4 (user's personal spreadsheet)
 - **Auth**: JWT verified via centralized AuthService
 - **Metadata DB**: PostgreSQL (Neon) — users, sessions, encrypted tokens
@@ -118,11 +118,24 @@ ENCRYPTION_KEY=
 ## Development
 
 ```bash
-pnpm install
+nvm install
+nvm use
+npm install --global pnpm@9.4.0
+pnpm install --frozen-lockfile
 pnpm run start        # Dev server with nodemon
 pnpm run build        # Compile to dist/
 pnpm run ts.check     # Type check
 ```
+
+Node is pinned to 26.13.0 in `.nvmrc`; `engines.node` selects 26.x on Vercel.
+Corepack is not bundled with Node 26. Verify the selected runtime in the Vercel
+build logs before promoting a deployment. No live deployment settings are changed
+by updating this repository.
+
+The Node 26 migration preserves API contracts and the Google Sheets column schema.
+After validating AuthService in staging, verify token introspection, refresh,
+transaction read/write and shortcuts against a test account and spreadsheet.
+Unit tests and TypeScript builds do not replace these integration checks.
 
 ## Project Structure
 
