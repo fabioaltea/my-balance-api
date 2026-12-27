@@ -421,7 +421,10 @@ export class TransactionsHelper {
       const direction = filters.sort_direction === 'asc' ? 1 : -1;
       filtered.sort((left, right) => {
         if (filters.sort_by === 'amount') {
-          return (Number(left.amount) - Number(right.amount)) * direction;
+          return (
+            (this.parseAmountToNumber(left.amount) - this.parseAmountToNumber(right.amount)) *
+            direction
+          );
         }
 
         const leftDate = this.parseDateForFilter(left.date)?.getTime() ?? 0;

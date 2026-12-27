@@ -373,7 +373,8 @@ class TransactionsHelper {
             filtered.sort((left, right) => {
                 var _a, _b, _c, _d;
                 if (filters.sort_by === 'amount') {
-                    return (Number(left.amount) - Number(right.amount)) * direction;
+                    return ((this.parseAmountToNumber(left.amount) - this.parseAmountToNumber(right.amount)) *
+                        direction);
                 }
                 const leftDate = (_b = (_a = this.parseDateForFilter(left.date)) === null || _a === void 0 ? void 0 : _a.getTime()) !== null && _b !== void 0 ? _b : 0;
                 const rightDate = (_d = (_c = this.parseDateForFilter(right.date)) === null || _c === void 0 ? void 0 : _c.getTime()) !== null && _d !== void 0 ? _d : 0;

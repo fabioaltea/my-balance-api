@@ -19,13 +19,43 @@ async function call(amount, options = {}) {
   return { saved, notified, code, result };
 }
 test('Shortcut normalizes amount before Sheets and notifies from saved result', async () => {
-  const result = await call('-24,90'); assert.equal(result.saved.transactions[0].amount, '-24.90');
-  assert.equal(result.saved.status, 'unconfirmed'); assert.equal(result.notified.movementId, 'saved-id');
-  assert.equal(result.result.notification.status, 'accepted'); assert.equal(result.result.data.movementId, 'saved-id');
+  const { movementPushPayload } = load(path.join(root, 'helpers/push-payload.helper.ts'));
+  for (const [amount, expected, numericAmount] of [
+    ['71,00', '71,00', 71],
+    [-24.9, '-24,90', -24.9],
+  ]) {
+    const result = await call(amount);
+    assert.equal(result.saved.transactions[0].amount, expected);
+    assert.equal(result.saved.status, 'unconfirmed');
+    assert.equal(result.result.notification.status, 'accepted');
+    assert.equal(result.result.data.movementId, 'saved-id');
+    const payload = movementPushPayload(result.notified, 'sheet', 'alice@example.test');
+    assert.equal(payload.data.movementId, 'saved-id');
+    assert.equal(payload.data.amount, numericAmount);
+  }
 });
 test('invalid amount fails before saving or notifying; zero is explicitly valid', async () => {
   const invalid = await call('12abc'); assert.equal(invalid.code, 400); assert.equal(invalid.saved, undefined); assert.equal(invalid.notified, undefined);
-  const zero = await call(0); assert.equal(zero.result.success, true); assert.equal(zero.saved.transactions[0].amount, '0.00');
+  const zero = await call(0); assert.equal(zero.result.success, true); assert.equal(zero.saved.transactions[0].amount, '0,00');
+});
+test('transactions sort numerically with current and previous Shortcut amount formats', async () => {
+  const amounts = ['71,00', '10.05', '-24,90'];
+  const rows = amounts.map((amount, index) => {
+    const row = Array(16).fill('');
+    row[2] = amount;
+    row[9] = `transaction-${index}`;
+    return row;
+  });
+  const { TransactionsHelper } = load(path.join(root, 'helpers/mybalance/transactions.helper.ts'), {
+    '../google': { GoogleHelper: { get: async () => rows } },
+  });
+  const transactions = await TransactionsHelper.listTransactions({}, 'sheet', {
+    sort_by: 'amount',
+    sort_direction: 'asc',
+  });
+  assert.deepEqual(Array.from(transactions, (transaction) => transaction.amount), [
+    '-24,90', '10.05', '71,00',
+  ]);
 });
 test('Sheets failure never notifies', async () => {
   const result = await call(-12, { saveError: true }); assert.equal(result.code, 500); assert.equal(result.notified, undefined);
